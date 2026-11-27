@@ -111,10 +111,11 @@ const useLocationHook = () => {
         }
       },
       (err) => {
-        handleLocationError(err);
         if (watchId.current !== null) {
           Geolocation.clearWatch(watchId.current);
+          watchId.current = null;
         }
+        handleLocationError(err);
       },
       {
         enableHighAccuracy: false,

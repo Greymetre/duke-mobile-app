@@ -162,45 +162,69 @@ const AttendanceScreen: React.FC<{ navigation: any; route: any }> = ({ navigatio
   // ────────────────────────────────────────────────
   // Fetch current location
   // ────────────────────────────────────────────────
+  const getPosition = (options: {
+    enableHighAccuracy: boolean;
+    timeout: number;
+    maximumAge: number;
+  }) =>
+    new Promise<any>((resolve, reject) => {
+      Geolocation.getCurrentPosition(resolve, reject, options);
+    });
+
   const fetchLocation = async () => {
     try {
       setLocationLoading(true);
       setLocationError(null);
 
       if (Platform.OS === 'android') {
-        const granted = await PermissionsAndroid.request(
-          PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
-          {
-            title: 'Location Permission',
-            message: 'App needs location for attendance.',
-            buttonNeutral: 'Ask Later',
-            buttonNegative: 'Cancel',
-            buttonPositive: 'OK',
+        // Accept "Precise" or "Approximate" — Android 12+ lets the user grant only coarse.
+        const hasFine = await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION);
+        const hasCoarse = hasFine || await PermissionsAndroid.check(PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION);
+        if (!hasCoarse) {
+          const result = await PermissionsAndroid.requestMultiple([
+            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+            PermissionsAndroid.PERMISSIONS.ACCESS_COARSE_LOCATION,
+          ]);
+          const granted = Object.values(result).some(r => r === PermissionsAndroid.RESULTS.GRANTED);
+          if (!granted) {
+            setLocationError('Location permission denied');
+            setLocationLoading(false);
+            return;
           }
-        );
-        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
-          setLocationError('Location permission denied');
-          setLocationLoading(false);
-          return;
         }
       }
 
-      Geolocation.getCurrentPosition(
-        (pos) => {
-          console.log(pos, 'fasdfasdfasdfasdfasdfasdf')
+      // GPS-only fixes often time out indoors on some devices (e.g. Motorola),
+      // so fall back to network location and accept a recent cached fix.
+      const attempts = [
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 },
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 5 * 60 * 1000 },
+      ];
+
+      let lastError: any = null;
+      for (const options of attempts) {
+        try {
+          const pos = await getPosition(options);
           setLocation({
             latitude: pos.coords.latitude,
             longitude: pos.coords.longitude,
             accuracy: pos.coords.accuracy,
           });
+          setLocationError(null);
           setLocationLoading(false);
-        },
-        (err) => {
-          setLocationError(err.message || 'Failed to get location');
-          setLocationLoading(false);
-        },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
+          return;
+        } catch (err: any) {
+          lastError = err;
+          if (err?.code === 1) break; // permission denied — retrying won't help
+        }
+      }
+
+      setLocationError(
+        lastError?.code === 2
+          ? 'Location is turned off. Please enable location (GPS).'
+          : lastError?.message || 'Failed to get location',
       );
+      setLocationLoading(false);
     } catch (err) {
       setLocationError('Location error');
       setLocationLoading(false);
@@ -520,7 +544,12 @@ const AttendanceScreen: React.FC<{ navigation: any; route: any }> = ({ navigatio
     }
 
     if (!location) {
-      Toast.show({ type: 'error', text1: 'Location not available' });
+      Toast.show({
+        type: 'error',
+        text1: 'Location not available',
+        text2: locationError || 'Fetching your location, please try again in a moment.',
+      });
+      if (!locationLoading) fetchLocation();
       return;
     }
 
@@ -1375,6 +1404,28 @@ const AttendanceScreen: React.FC<{ navigation: any; route: any }> = ({ navigatio
         </TouchableWithoutFeedback>
       </Modal>
 
+      {!location && (
+        <View style={{ flexDirection: 'row', alignItems: 'center', marginHorizontal: rw(20), marginBottom: rw(8) }}>
+          {locationLoading && !locationError ? (
+            <>
+              <ActivityIndicator size="small" color={colors.blue} />
+              <AppText size={12} family="InterMedium" style={{ marginLeft: 8 }}>
+                Fetching your location...
+              </AppText>
+            </>
+          ) : (
+            <>
+              <AppText size={12} color="red" family="InterMedium" style={{ flex: 1 }}>
+                {locationError || 'Location not available'}
+              </AppText>
+              <Pressable onPress={fetchLocation} hitSlop={8}>
+                <AppText size={13} color={colors.blue} family="InterBold">Retry</AppText>
+              </Pressable>
+            </>
+          )}
+        </View>
+      )}
+
       {/* Submit Button */}
       <Pressable
         style={[
@@ -1388,7 +1439,7 @@ const AttendanceScreen: React.FC<{ navigation: any; route: any }> = ({ navigatio
           styles.center,
         ]}
         onPress={handleSubmit}
-        disabled={(!isFormValid && !needsTourPlan) || submitting}
+        disabled={submitting}
       >
         {submitting ? (
           <ActivityIndicator color="white" />
