@@ -69,5 +69,7 @@ export const API_ENDPOINT = {
   EXPENSE_DETAILS: "api/expenseDetails",
   APPROVE_EXPENSE: "api/approveExpense",
   REJECT_EXPENSE: "api/rejectExpense",
+  EXPENSE_PDF_USERS: "api/expensePdfUsers",
+  EXPENSE_PDF_DOWNLOAD: "api/expensePdfDownload",
 
 };

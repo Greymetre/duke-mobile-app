@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, View } from 'react-native';
 import { Dropdown } from 'react-native-element-dropdown';
 import AppText from '../../components/AppText/AppText';
@@ -8,6 +8,8 @@ import { rw } from '../../utils/responsive';
 import { shadowStyle } from '../../utils/typography';
 import { getAllExpensesApi, getMyExpensesApi } from '../../api/query/ExpenseApi';
 import CustomerCalendar from '../../components/CustomCalendar/CalendarPopupView';
+import Svg, { Path } from 'react-native-svg';
+import ExpensePdfModal from './ExpensePdfModal';
 import { styles } from './styles';
 
 const STATUS_OPTIONS = [
@@ -158,6 +160,26 @@ const ExpenseReport = ({ navigation }: any) => {
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [endDate, setEndDate] = useState<Date>(() => new Date());
+  const [showPdfModal, setShowPdfModal] = useState(false);
+
+  useLayoutEffect(() => {
+    navigation.setOptions({
+      headerRight: () => (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Download Expense PDF"
+          style={styles.headerPdfButton}
+          onPress={() => setShowPdfModal(true)}
+          hitSlop={8}
+        >
+          <Svg width={18} height={18} viewBox="0 0 24 24" fill="none">
+            <Path d="M12 3v12m0 0l-5-5m5 5l5-5M4 19h16" stroke={colors.blue} strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round" />
+          </Svg>
+          <AppText size={13} color={colors.blue} family="InterBold">PDF</AppText>
+        </Pressable>
+      ),
+    });
+  }, [navigation]);
 
   const userOptions = useMemo(() => {
     const normalized = users.map((item: any) => ({
@@ -475,6 +497,8 @@ const ExpenseReport = ({ navigation }: any) => {
         range={rangeType}
         onApplyClick={handleApplyDateRange}
       />
+
+      <ExpensePdfModal visible={showPdfModal} onClose={() => setShowPdfModal(false)} />
     </View>
   );
 };

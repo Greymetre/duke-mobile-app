@@ -54,6 +54,15 @@ export const styles = StyleSheet.create({
     approveView: {
         gap: 10
     },
+    headerPdfButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        gap: 4,
+        height: 36,
+        paddingHorizontal: 12,
+        borderRadius: 18,
+        backgroundColor: '#EDF3FF',
+    },
     fab: {
         position: 'absolute',
         bottom: 40,
