@@ -38,6 +38,7 @@ import useLocationHook from '../../api/hooks/uselocationhook';
 import { ensureLiveLocationReady, startLiveLocationTracking, stopLiveLocationTracking } from '../../services/liveLocationService';
 import { getTourObjectivesApi, normalizeTourObjectives } from '../../api/query/TourPlanApi';
 import { useFocusEffect } from '@react-navigation/native';
+import { isPositionMocked, reportPosition } from '../../services/mockLocationGuard';
 
 interface DropdownItem {
   label: string;
@@ -205,6 +206,14 @@ const AttendanceScreen: React.FC<{ navigation: any; route: any }> = ({ navigatio
       for (const options of attempts) {
         try {
           const pos = await getPosition(options);
+          if (isPositionMocked(pos)) {
+            // Fake GPS: never accept this fix for punch-in/out.
+            reportPosition(pos);
+            setLocation(null);
+            setLocationError('Fake location detected. Turn off mock location.');
+            setLocationLoading(false);
+            return;
+          }
           setLocation({
             latitude: pos.coords.latitude,
             longitude: pos.coords.longitude,

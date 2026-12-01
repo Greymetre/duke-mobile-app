@@ -14,6 +14,7 @@ import axios from 'axios';
 import { styles } from '../CustomerList/styles';
 import AppText from '../../components/AppText/AppText';
 import SecondaryCustomerCard from '../../components/atoms/SecondaryCustomerCard';
+import { isPositionMocked, reportPosition } from '../../services/mockLocationGuard';
 const BeatCustomerDetails = ({ route }: any) => {
     const { beatId, beatName } = route.params || {};
     const [focusText, setFocusText] = useState(false);
@@ -143,6 +144,11 @@ const BeatCustomerDetails = ({ route }: any) => {
     const getCurrentLocation = () => {
         Geolocation.getCurrentPosition(
             (position) => {
+                if (isPositionMocked(position)) {
+                    reportPosition(position)
+                    setLocationError('Fake location detected')
+                    return
+                }
                 setCurrentLat(position.coords.latitude)
                 setCurrentLng(position.coords.longitude)
                 setLocationError(null)

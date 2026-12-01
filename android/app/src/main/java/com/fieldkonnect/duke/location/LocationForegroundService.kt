@@ -233,6 +233,14 @@ class LocationForegroundService : Service() {
 
   private fun onLocationCaptured(location: Location) {
     if (!LocationStorage.isActive(this)) return
+    // Never send fake GPS points to the server.
+    val mocked = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) location.isMock
+      else @Suppress("DEPRECATION") location.isFromMockProvider
+    if (mocked) {
+      Log.w(TAG, "Mock location ignored")
+      updateNotification("Fake location detected. Turn off mock location to continue tracking.")
+      return
+    }
     // The immediate fix and the first periodic update can arrive together; the
     // server drops points closer than ~3 minutes anyway, so keep only one.
     val lastCapturedAt = LocationStorage.lastCapturedAt(this)

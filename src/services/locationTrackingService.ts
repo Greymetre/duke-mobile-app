@@ -14,6 +14,7 @@ import {
 } from '../storage/liveLocationQueue';
 import { formatDateTimeForApi } from '../utils/dateTime';
 import { createMMKV } from 'react-native-mmkv';
+import { isPositionMocked, reportPosition } from './mockLocationGuard';
 
 const LOCATION_SYNC_INTERVAL_MS = 3 * 60 * 1000;
 const ANDROID_PERMISSION_SETUP_SHOWN_KEY = 'android_live_location_permission_setup_shown_v1';
@@ -272,6 +273,11 @@ const hasActivePunchInToday = async () => {
 };
 
 const queueIosPosition = (position: GeoPosition) => {
+  if (isPositionMocked(position)) {
+    reportPosition(position);
+    devLog('Skipped mocked location');
+    return;
+  }
   const state = getLiveLocationTrackingState();
   enqueueLiveLocation({
     latitude: position.coords.latitude,

@@ -37,6 +37,7 @@ import {
   subscribeToNotificationPresses,
 } from './src/utils/firebaseMessaging';
 import {subscribeToMobileSessionSync, syncMobileSession} from './src/services/mobileSessionSync';
+import MockLocationGuard from './src/components/MockLocationGuard';
 ;
 
 
@@ -144,6 +145,7 @@ const App = () => {
                   </NavigationContainer>
 
                   <Toast config={toastConfig} visibilityTime={1500} />
+                  {!loading && <MockLocationGuard />}
                   {Platform.OS == 'android' && (
                     <SafeAreaView style={{ backgroundColor: colors.white }} /> 
                   )}

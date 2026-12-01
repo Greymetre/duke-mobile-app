@@ -1,6 +1,7 @@
 // useLocationHook.ts — Improved version
 import { useEffect, useState, useRef } from "react";
 import Geolocation from "@react-native-community/geolocation";
+import { isPositionMocked, reportPosition } from "../../services/mockLocationGuard";
 import {
   Alert,
   Linking,
@@ -127,6 +128,12 @@ const useLocationHook = () => {
   };
 
   const successCallback = (position: any) => {
+    if (isPositionMocked(position)) {
+      reportPosition(position);
+      setLoading(false);
+      setError("Fake location detected");
+      return;
+    }
     setCoords({
       latitude: position.coords.latitude,
       longitude: position.coords.longitude,
